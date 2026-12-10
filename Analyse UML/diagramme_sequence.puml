@@ -1,0 +1,84 @@
+@startuml
+title Diagramme de séquence - Scan et redirection QR Code
+
+autonumber
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+actor "Scanneur" as S
+boundary "Navigateur" as N
+control "ScanController" as C
+entity "QRCode" as QR
+entity "Scan" as SC
+database "MySQL" as DB
+participant "Trigger SQL" as T
+
+S -> N : Scanner le QR Code
+N -> C : GET /q/{code_court}
+
+C -> DB : Rechercher QRCode(code_court)\nlockForUpdate()
+DB --> C : QRCode trouvé
+
+alt QR Code inexistant
+    C --> N : Erreur 404 (firstOrFail)
+
+else QR Code trouvé
+
+    C -> QR : isExpiredByDate()
+
+    alt Date d'expiration dépassée\net statut ACTIF
+        C -> DB : update(statut = EXPIRE)
+        DB --> C : Confirmation
+        C -> QR : refresh()
+    end
+
+    C -> QR : canBeScanned()
+    QR --> C : true / false
+
+    alt QR Code non autorisé
+
+        C -> SC : recordScan(request, qr, true)
+        SC -> DB : INSERT INTO scans\n(bloque = true)
+        DB --> SC : Scan enregistré
+        SC --> C : Scan créé
+
+        note right of DB
+          Le trigger ne compte pas
+          les scans bloqués.
+        end note
+
+        C -> QR : hasReachedQuota()
+        QR --> C : Résultat
+
+        C --> N : Vue qr.blocked\nHTTP 410 + motif
+        N --> S : Afficher le refus
+
+    else QR Code autorisé
+
+        C -> SC : recordScan(request, qr, false)
+        SC -> DB : INSERT INTO scans\n(bloque = false)
+
+        DB -> T : AFTER INSERT
+        T -> DB : Incrémenter nb_scans_actuel
+        T -> DB : Vérifier le quota
+        T -> DB : Passer statut à EXPIRE\nsi quota atteint
+        DB --> T : Confirmation
+        T --> DB : Fin du trigger
+
+        DB --> SC : Scan enregistré
+        SC --> C : Scan créé
+
+        C -> DB : Recharger le QR Code
+        DB --> C : QRCode actualisé
+
+        alt Type URL et URL valide
+            C --> N : redirect()->away(contenu)
+            N --> S : Afficher la destination
+        else Autre type de contenu
+            C --> N : Vue qr.content
+            N --> S : Afficher le contenu
+        end
+
+    end
+end
+@enduml
