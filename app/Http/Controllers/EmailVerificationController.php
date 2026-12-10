@@ -14,7 +14,7 @@ class EmailVerificationController extends Controller
     // Page "Vérifiez votre email".
     public function notice(Request $request)
     {
-        return $request->user()->hasVerifiedEmail()
+        return ! config('qrstudio.require_email_verification') || $request->user()->hasVerifiedEmail()
             ? redirect()->route('dashboard')
             : view('auth.verify-email');
     }
@@ -32,7 +32,7 @@ class EmailVerificationController extends Controller
     // Renvoie un nouvel email de vérification.
     public function resend(Request $request)
     {
-        if ($request->user()->hasVerifiedEmail()) {
+        if (! config('qrstudio.require_email_verification') || $request->user()->hasVerifiedEmail()) {
             return redirect()->route('dashboard');
         }
 

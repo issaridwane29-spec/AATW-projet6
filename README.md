@@ -8,6 +8,8 @@ Projet web IFRI 2025 (groupe de 10). Stack : **Laravel 13 (PHP 8.3+) + MySQL**.
 - Historique des scans : période, zone géographique, adresse IP, statut (valide / bloqué)
 - Tableau de bord, statistiques, exports CSV et PDF
 - Comptes utilisateurs (inscription, connexion, rôles UTILISATEUR / ADMIN)
+- Supervision administrateur en lecture seule, suppression confirmée des QR par leur propriétaire
+- Vérification e-mail facultative (désactivée par défaut) ; voir [documentation QR Studio](docs/QR-STUDIO.md)
 
 ## Prérequis
 PHP 8.3 ou plus, Composer, MySQL 8, Node.js + npm, Git. Sous Windows, **Laragon** fournit tout sauf Node.js.

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\PasswordResetController;
 use Illuminate\Support\Facades\Route;
@@ -26,7 +27,7 @@ use Illuminate\Support\Facades\Route;
 // ---------- Visiteurs non connectés ----------
 Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
 
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
@@ -50,8 +51,11 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:6,1')->name('verification.send');
 });
 
-// ---------- Exemple de zone réservée aux administrateurs ----------
-// Pour exiger aussi un email vérifié : ['auth', 'verified', 'role:ADMIN'].
-Route::middleware(['auth', 'role:ADMIN'])->prefix('admin')->group(function () {
-    Route::get('/', fn () => 'Espace admin')->name('admin.home');
+// ---------- Zone réservée aux administrateurs ----------
+// Appliquer la même politique de vérification que pour l'espace utilisateur.
+$adminMiddleware = config('qrstudio.require_email_verification')
+    ? ['auth', 'verified', 'role:ADMIN']
+    : ['auth', 'role:ADMIN'];
+Route::middleware($adminMiddleware)->prefix('admin')->group(function () {
+    Route::get('/', [AdminController::class, 'index'])->name('admin.home');
 });

@@ -31,13 +31,17 @@ class AuthController extends Controller
         $user->role         = User::ROLE_USER; // tout nouveau compte est un simple utilisateur
         $user->save();
 
-        // Cet événement déclenche l'envoi de l'email de vérification.
-        event(new Registered($user));
+        // L'événement déclenche l'envoi du lien uniquement si la vérification est activée.
+        if (config('qrstudio.require_email_verification')) {
+            event(new Registered($user));
+        }
 
         Auth::login($user);
         $request->session()->regenerate(); // anti "fixation de session"
 
-        return redirect()->route('verification.notice');
+        return redirect()->route(config('qrstudio.require_email_verification')
+            ? 'verification.notice'
+            : 'dashboard');
     }
 
     // Traite le formulaire de connexion.

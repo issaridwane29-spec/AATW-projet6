@@ -1,13 +1,6 @@
-{{-- Étape 3 de "Mot de passe oublié" : nouveau mot de passe (page ouverte depuis le lien de l'email) --}}
-<h1>Nouveau mot de passe</h1>
-
-<form method="POST" action="{{ route('password.update') }}">
-    @csrf
-    {{-- Jeton secret reçu dans le lien : prouve que la demande vient bien de l'email --}}
-    <input type="hidden" name="token" value="{{ $token }}">
-    <input type="email" name="email" value="{{ old('email', $email) }}" placeholder="Email" required>
-    <input type="password" name="password" placeholder="Nouveau mot de passe" required>
-    <input type="password" name="password_confirmation" placeholder="Confirmer le mot de passe" required>
-    <button type="submit">Modifier le mot de passe</button>
-    @foreach ($errors->all() as $error) <p>{{ $error }}</p> @endforeach
-</form>
+@extends('layouts.auth')
+@section('title','Nouveau mot de passe')
+@section('subtitle','Choisissez un nouveau mot de passe sécurisé.')
+@section('content')
+<form method="POST" action="{{ route('password.update') }}" class="stack">@csrf<input type="hidden" name="token" value="{{ $token }}"><label class="field">Adresse e-mail<input type="email" name="email" value="{{ old('email',$email) }}" autocomplete="email" required></label><label class="field">Nouveau mot de passe<input type="password" name="password" minlength="8" autocomplete="new-password" required></label><label class="field">Confirmation<input type="password" name="password_confirmation" autocomplete="new-password" required></label><button class="btn btn-primary wide" type="submit">Modifier le mot de passe</button></form>
+@endsection

@@ -1,18 +1,3 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QR Code indisponible</title>
-</head>
-<body>
-    <h1>QR Code indisponible</h1>
-    <p><strong>Code :</strong> {{ $qr->code_court }} — {{ $qr->titre }}</p>
-
-    @if ($reason === 'inactive')
-        <p>Ce QR code est actuellement désactivé.</p>
-    @else
-        <p>Ce QR code a atteint son quota maximum de scans ({{ $qr->nb_scans_actuel }} / {{ $qr->nb_scans_max }}) ou a expiré.</p>
-    @endif
-</body>
-</html>
+@extends('layouts.base')
+@section('title','QR code indisponible')
+@section('body')<main class="public-result"><a class="brand" href="{{ route('home') }}"><span class="brand-mark">▦</span> QRStudio</a><section class="panel result-card"><span class="feature-icon">⊘</span><h1>Ce QR code est indisponible.</h1><p>{{ ($reason??'')==='inactive'?'Ce code a été désactivé par son propriétaire.':'Le QR code a expiré ou sa limite de scans a été atteinte.' }}</p><p class="muted">Contactez le propriétaire du QR code pour en savoir plus.</p></section></main>@endsection

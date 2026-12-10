@@ -1,12 +1,6 @@
-{{-- Étape 1 de "Mot de passe oublié" : saisie de l'email --}}
-<h1>Mot de passe oublié</h1>
-<p>Entrez votre adresse email : nous vous enverrons un lien pour choisir un nouveau mot de passe.</p>
-
-<form method="POST" action="{{ route('password.email') }}">
-    @csrf
-    @if (session('status')) <p>{{ session('status') }}</p> @endif
-    <input type="email" name="email" value="{{ old('email') }}" placeholder="Email" required>
-    <button type="submit">Envoyer le lien</button>
-    @error('email') <p>{{ $message }}</p> @enderror
-</form>
-<p><a href="{{ route('login') }}">Retour à la connexion</a></p>
+@extends('layouts.auth')
+@section('title','Mot de passe oublié ?')
+@section('subtitle','Recevez un lien de réinitialisation par e-mail.')
+@section('content')
+<form action="{{ route('password.email') }}" method="POST" class="stack">@csrf<label class="field">Adresse e-mail<input type="email" name="email" value="{{ old('email') }}" autocomplete="email" required></label><button type="submit" class="btn btn-primary wide">Envoyer le lien</button></form><p class="auth-bottom"><a href="{{ route('login') }}">← Retour à la connexion</a></p>
+@endsection

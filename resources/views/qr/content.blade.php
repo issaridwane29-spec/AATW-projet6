@@ -1,12 +1,3 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $qr->titre }}</title>
-</head>
-<body>
-    <h1>{{ $qr->titre }} ({{ $qr->type }})</h1>
-    <pre>{{ $qr->contenu }}</pre>
-</body>
-</html>
+@extends('layouts.base')
+@section('title',$qr->titre)
+@section('body')<main class="public-result"><a class="brand" href="{{ route('home') }}"><span class="brand-mark">▦</span> QRStudio</a><section class="panel result-card"><span class="feature-icon">▦</span><span class="pill">{{ $qr->type }}</span><h1>{{ $qr->titre }}</h1>@if($qr->type==='EMAIL'&&str_starts_with(strtolower($qr->contenu),'mailto:'))<a class="btn btn-primary" href="{{ $qr->contenu }}">Ouvrir la messagerie →</a>@elseif($qr->type==='VCARD')<pre class="content-text" id="vcard-content">{{ $qr->contenu }}</pre><button type="button" class="btn btn-primary" data-vcard="vcard-content">Télécharger le contact (.vcf)</button>@else<pre class="content-text">{{ $qr->contenu }}</pre>@endif</section></main>@endsection

@@ -3,71 +3,61 @@
 namespace App\Http\Controllers;
 
 use App\Models\Scan;
+use App\Services\ScanFilters;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class ExportController extends Controller
 {
-    public function export(Request $request)
+    public function export(Request $request, ScanFilters $filters)
     {
-        $f = $request->validate([
-            'format'  => 'required|in:csv,pdf',
-            'qr_id'   => 'nullable|integer',
-            'from'    => 'nullable|date',
-            'to'      => 'nullable|date|after_or_equal:from',
-            'country' => 'nullable|string|max:80',
-            'city'    => 'nullable|string|max:80',
-            'ip'      => 'nullable|string|max:45',
-        ]);
-
-        if (! empty($f['qr_id']) && ! Scan::ownsQr(Auth::user(), $f['qr_id'])) {
-            abort(403);
-        }
-
+        $f = $filters->validate($request, ['format' => 'required|in:csv,pdf']);
         $name = 'scans_' . now()->format('Y-m-d_His');
 
-        if ($f['format'] === 'csv') {
-            return $this->csv($f, $name);
-        }
-
-        return $this->pdf($f, $name);
+        return $f['format'] === 'csv'
+            ? $this->csv($f, $name, $request->user())
+            : $this->pdf($f, $name, $request->user());
     }
 
-    private function csv(array $f, string $name)
+    private function csvCell(?string $value): string
     {
-        $user = Auth::user();
+        $value ??= '';
+        // Neutraliser les formules interprétées par les tableurs, y compris après des espaces.
+        return preg_match('/^[\s\x00-\x1f]*[=+\-@]|^[\t\r\n]/u', $value) ? "'".$value : $value;
+    }
 
+    private function csv(array $f, string $name, $user)
+    {
         return response()->streamDownload(function () use ($f, $user) {
             $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF"); // BOM UTF-8 pour Excel
-            fputcsv($out, ['Date', 'QR', 'IP', 'Pays', 'Ville', 'Statut'], ';');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Date', 'QR', 'IP', 'Pays', 'Ville', 'Statut'], ';', '"', '');
 
-            foreach (Scan::forUser($user)->filter($f)->orderByDesc('scanned_at')->cursor() as $s) {
+            foreach (Scan::forUser($user)->filter($f)->orderByDesc('scanned_at')->orderByDesc('id')->cursor() as $s) {
                 fputcsv($out, [
                     $s->scanned_at->format('d/m/Y H:i'),
                     $s->qr_id,
-                    $s->ip_address,
-                    $s->country,
-                    $s->city,
+                    $this->csvCell($s->ip_address),
+                    $this->csvCell($s->country),
+                    $this->csvCell($s->city),
                     $s->bloque ? 'Bloqué' : 'Valide',
-                ], ';');
+                ], ';', '"', '');
             }
             fclose($out);
-        }, "$name.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }, "$name.csv", ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
     }
 
-    private function pdf(array $f, string $name)
+    private function pdf(array $f, string $name, $user)
     {
-        $query = Scan::forUser(Auth::user())->filter($f);
+        $query = Scan::forUser($user)->filter($f);
         $total = (clone $query)->count();
-        $scans = $query->orderByDesc('scanned_at')->limit(2000)->get();
+        $scans = $query->orderByDesc('scanned_at')->orderByDesc('id')->limit(2000)->get();
 
         return Pdf::loadView('exports.scans-pdf', [
-            'scans'   => $scans,
-            'total'   => $total,
+            'scans' => $scans,
+            'total' => $total,
             'filters' => $f,
-            'date'    => now(),
-        ])->setPaper('a4')->download("$name.pdf");
+            'date' => now(),
+        ])->setPaper('a4')->download("$name.pdf")->header('Cache-Control', 'private, no-store');
     }
 }

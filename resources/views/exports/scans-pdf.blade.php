@@ -15,10 +15,13 @@
     Période : {{ $filters['from'] ?? 'début' }} au {{ $filters['to'] ?? "aujourd'hui" }}<br>
     @if(!empty($filters['country'])) Pays : {{ $filters['country'] }}<br> @endif
     @if(!empty($filters['qr_id'])) QR code : {{ $filters['qr_id'] }}<br> @endif
-    Total de scans : {{ $total }}
+    @if(!empty($filters['city'])) Ville : {{ $filters['city'] }}<br> @endif
+    @if(!empty($filters['ip'])) Préfixe IP : {{ $filters['ip'] }}<br> @endif
+    Total de scans : {{ $total }}<br>
+    @if($total > $scans->count()) Rapport limité aux {{ $scans->count() }} scans les plus récents. Utilisez le CSV pour le rapport complet.<br> @endif
   </p>
   <table>
-    <tr><th>Date</th><th>QR</th><th>IP</th><th>Pays</th><th>Ville</th></tr>
+    <tr><th>Date</th><th>QR</th><th>IP</th><th>Pays</th><th>Ville</th><th>Statut</th></tr>
     @foreach($scans as $s)
       <tr>
         <td>{{ $s->scanned_at->format('d/m/Y H:i') }}</td>
@@ -26,6 +29,7 @@
         <td>{{ $s->ip_address }}</td>
         <td>{{ $s->country }}</td>
         <td>{{ $s->city }}</td>
+        <td>{{ $s->bloque ? 'Bloqué' : 'Valide' }}</td>
       </tr>
     @endforeach
   </table>
