@@ -1,16 +1,26 @@
-{{-- Formulaire de connexion (minimal, à restyler par la tâche 10 : UI/UX) --}}
+@extends('layouts.guest')
+@section('titre', 'Connexion')
+
+@section('contenu')
+<h1>Connexion</h1>
+<p class="lead">Accédez à votre espace de gestion de QR codes.</p>
+
 <form method="POST" action="{{ route('login') }}">
     @csrf {{-- jeton de sécurité obligatoire dans tout formulaire POST --}}
 
-    @if (session('status')) <p>{{ session('status') }}</p> @endif
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="vous@exemple.com" required autofocus>
 
-    <input type="email" name="email" value="{{ old('email') }}" placeholder="Email" required>
-    <input type="password" name="password" placeholder="Mot de passe" required>
-    <label><input type="checkbox" name="remember"> Se souvenir de moi</label>
-    <button type="submit">Connexion</button>
+    <label for="password">Mot de passe</label>
+    <input type="password" id="password" name="password" placeholder="Votre mot de passe" required>
 
-    @error('email') <p>{{ $message }}</p> @enderror
+    <label class="check"><input type="checkbox" name="remember"> Se souvenir de moi</label>
 
-    <p><a href="{{ route('password.request') }}">Mot de passe oublié ?</a></p>
-    <p><a href="{{ route('register') }}">Créer un compte</a></p>
+    <button class="btn" type="submit">Se connecter</button>
+
+    <div class="auth-links">
+        <a href="{{ route('password.request') }}">Mot de passe oublié ?</a>
+        <a href="{{ route('register') }}">Créer un compte</a>
+    </div>
 </form>
+@endsection

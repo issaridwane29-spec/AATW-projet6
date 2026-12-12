@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>@yield('titre', 'Plateforme QR') | QR Studio</title>
   <link rel="stylesheet" href="{{ asset('css/qr-studio-pages.css') }}">
+  @stack('styles')
 </head>
 <body>
 <div class="shell">
@@ -39,5 +40,6 @@
     </main>
   </div>
 </div>
+@stack('scripts')
 </body>
 </html>

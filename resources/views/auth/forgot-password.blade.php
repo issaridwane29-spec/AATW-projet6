@@ -1,12 +1,21 @@
+@extends('layouts.guest')
+@section('titre', 'Mot de passe oublié')
+
 {{-- Étape 1 de "Mot de passe oublié" : saisie de l'email --}}
+@section('contenu')
 <h1>Mot de passe oublié</h1>
-<p>Entrez votre adresse email : nous vous enverrons un lien pour choisir un nouveau mot de passe.</p>
+<p class="lead">Entrez votre adresse email : nous vous enverrons un lien pour choisir un nouveau mot de passe.</p>
 
 <form method="POST" action="{{ route('password.email') }}">
     @csrf
-    @if (session('status')) <p>{{ session('status') }}</p> @endif
-    <input type="email" name="email" value="{{ old('email') }}" placeholder="Email" required>
-    <button type="submit">Envoyer le lien</button>
-    @error('email') <p>{{ $message }}</p> @enderror
+
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="vous@exemple.com" required autofocus>
+
+    <button class="btn" type="submit">Envoyer le lien</button>
+
+    <div class="auth-links">
+        <a href="{{ route('login') }}">← Retour à la connexion</a>
+    </div>
 </form>
-<p><a href="{{ route('login') }}">Retour à la connexion</a></p>
+@endsection
