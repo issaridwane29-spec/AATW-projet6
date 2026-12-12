@@ -1,28 +1,30 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tableau de bord des scans</title>
-  <style>
-    body{font-family:sans-serif;margin:20px;background:#f5f6fa}
-    .card{background:#fff;padding:16px;border-radius:8px;margin-bottom:16px}
-    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-    table{width:100%;border-collapse:collapse}
-    th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
-    form{display:flex;flex-wrap:wrap;gap:8px}
-    .table-wrap{overflow-x:auto}
-    @media(max-width:800px){.grid{grid-template-columns:1fr}}
-  </style>
-</head>
-<body>
-<h1>Tableau de bord des scans</h1>
+@extends('layouts.app')
+@section('titre', 'Tableau de bord')
 
-<div class="card">
-  <form id="filters">
+@push('styles')
+<style>
+  .dash-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+  .dash-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .dash-card{margin-bottom:16px}
+  .dash-card h2,.dash-card h3{margin-bottom:12px}
+  .dash-counters{display:flex;gap:24px;flex-wrap:wrap}
+  .dash-pager{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  .dash-table th,.dash-table td{padding:9px 8px;border-bottom:1px solid #e0e6ef;text-align:left}
+  #quotaModal form{display:block}
+  @media(max-width:800px){.dash-grid{grid-template-columns:1fr}}
+</style>
+@endpush
+
+@section('contenu')
+<h1>Tableau de bord des scans</h1>
+<p style="margin-bottom:18px">Suivez les scans de vos QR codes par période, par zone et par adresse IP.</p>
+
+<div class="card dash-card">
+  <form id="filters" class="dash-filters">
     <input type="number" name="qr_id" placeholder="ID du QR">
-    <input type="date" name="from">
-    <input type="date" name="to">
+    <input type="date" name="from" aria-label="Date de début">
+    <input type="date" name="to" aria-label="Date de fin">
     <select name="granularity">
       <option value="day">Jour</option>
       <option value="week">Semaine</option>
@@ -34,102 +36,103 @@
     </select>
     <input type="text" name="country" placeholder="Pays">
     <input type="text" name="ip" placeholder="IP">
-    <button type="submit">Appliquer</button>
-    <button type="button" id="reset">Réinitialiser</button>
+    <div class="dash-actions">
+      <button type="submit" class="btn">Appliquer</button>
+      <button type="button" id="reset" class="btn btn-sec">Réinitialiser</button>
+    </div>
   </form>
 </div>
 
-<div class="card">
-  <strong>Scans valides :</strong> <span id="validCount">0</span>
-  &nbsp;|&nbsp;
-  <strong>Scans bloqués :</strong> <span id="blockedCount">0</span>
+<div class="card dash-card">
+  <div class="dash-counters">
+    <span><strong>Scans valides :</strong> <span id="validCount">0</span></span>
+    <span><strong>Scans bloqués :</strong> <span id="blockedCount">0</span></span>
+  </div>
 </div>
 
-<div class="grid">
+<div class="dash-grid">
   <div class="card"><h3>Scans par période (valides)</h3><canvas id="periodChart"></canvas></div>
   <div class="card"><h3>Scans par zone (valides)</h3><canvas id="zoneChart"></canvas></div>
 </div>
 
-<div class="card">
-    <h2>Mes QR codes</h2>
-
-    @if (session('success'))
-        <div style="padding: 10px; margin-bottom: 12px; background: #dcfce7; color: #166534; border-radius: 6px;">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if ($errors->any())
-        <div style="padding: 10px; margin-bottom: 12px; background: #fee2e2; color: #991b1b; border-radius: 6px;">
-            {{ $errors->first() }}
-        </div>
-    @endif
-
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Titre</th>
-                    <th>Code court</th>
-                    <th>Scans</th>
-                    <th>Quota max</th>
-                    <th>Statut</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($qrCodes as $qr)
-                    <tr>
-                        <td>{{ $qr->titre }}</td>
-                        <td><code>{{ $qr->code_court }}</code></td>
-                        <td>{{ $qr->nb_scans_actuel }}</td>
-                        <td>{{ $qr->nb_scans_max > 0 ? $qr->nb_scans_max : 'Illimité (0)' }}</td>
-                        <td>
-                            <span style="font-weight: bold; color: {{ $qr->statut === 'ACTIF' ? '#16a34a' : '#dc2626' }};">
-                                {{ $qr->statut }}
-                            </span>
-                        </td>
-                        <td>
-                            <button type="button"
-                                onclick="ouvrirModalQuota({{ $qr->id }}, '{{ addslashes($qr->titre) }}', '{{ $qr->code_court }}', {{ $qr->nb_scans_actuel }}, {{ $qr->nb_scans_max }})">
-                                Ajuster le quota
-                            </button>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="6">Aucun QR code trouvé.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
+<div class="card dash-card">
+  <h2>Mes QR codes</h2>
+  <div class="table-wrap">
+    <table class="dash-table">
+      <thead>
+        <tr>
+          <th>Titre</th><th>Code court</th><th>Scans</th><th>Quota max</th><th>Statut</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @forelse ($qrCodes as $qr)
+          <tr>
+            <td>{{ $qr->titre }}</td>
+            <td><code>{{ $qr->code_court }}</code></td>
+            <td>{{ $qr->nb_scans_actuel }}</td>
+            <td>{{ $qr->nb_scans_max > 0 ? $qr->nb_scans_max : 'Illimité (0)' }}</td>
+            <td><span class="badge {{ $qr->statut }}">{{ $qr->statut }}</span></td>
+            <td>
+              <button type="button" class="btn btn-sec"
+                onclick="ouvrirModalQuota({{ $qr->id }}, '{{ addslashes($qr->titre) }}', '{{ $qr->code_court }}', {{ $qr->nb_scans_actuel }}, {{ $qr->nb_scans_max }})">
+                Ajuster le quota
+              </button>
+            </td>
+          </tr>
+        @empty
+          <tr><td colspan="6">Aucun QR code trouvé.</td></tr>
+        @endforelse
+      </tbody>
+    </table>
+  </div>
 </div>
 
 <div id="quotaModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; z-index:999;">
-    <div style="background:#fff; padding:20px; border-radius:8px; max-width:420px; width:90%;">
-        <h3 style="margin-top:0;">Ajuster le quota du QR code</h3>
-        <p id="quotaModalInfo" style="font-size:14px; color:#4b5563;"></p>
+  <div style="background:#fff; padding:20px; border-radius:12px; max-width:420px; width:90%;">
+    <h3 style="margin-top:0;">Ajuster le quota du QR code</h3>
+    <p id="quotaModalInfo" style="font-size:14px; margin:8px 0 14px;"></p>
 
-        <form id="quotaModalForm" method="POST" action="" style="flex-direction: column;">
-            @csrf
-            @method('PATCH')
+    <form id="quotaModalForm" method="POST" action="">
+      @csrf
+      @method('PATCH')
 
-            <div style="margin-bottom:14px;">
-                <label for="nb_scans_max" style="display:block; margin-bottom:6px; font-weight:bold;">
-                    Nouveau quota maximum (0 = illimité) :
-                </label>
-                <input type="number" id="nb_scans_max" name="nb_scans_max" min="0" required style="width:100%; padding:8px;">
-            </div>
+      <div style="margin-bottom:14px;">
+        <label for="nb_scans_max" style="display:block; margin-bottom:6px; font-weight:bold;">
+          Nouveau quota maximum (0 = illimité) :
+        </label>
+        <input type="number" id="nb_scans_max" name="nb_scans_max" min="0" required>
+      </div>
 
-            <div style="display:flex; gap:10px; justify-content:flex-end;">
-                <button type="button" onclick="fermerModalQuota()">Annuler</button>
-                <button type="submit">Enregistrer et réactiver</button>
-            </div>
-        </form>
-    </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="btn btn-sec" onclick="fermerModalQuota()">Annuler</button>
+        <button type="submit" class="btn">Enregistrer et réactiver</button>
+      </div>
+    </form>
+  </div>
 </div>
 
+<div class="card dash-card">
+  <h3>Historique</h3>
+  <div class="dash-actions" style="margin-bottom:12px">
+    <button id="csv" class="btn btn-sec" type="button">Exporter CSV</button>
+    <button id="pdf" class="btn btn-sec" type="button">Exporter PDF</button>
+  </div>
+  <div class="table-wrap">
+    <table class="dash-table">
+      <thead><tr><th>Date</th><th>QR</th><th>IP</th><th>Pays</th><th>Ville</th><th>Statut</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p id="empty" style="display:none">Aucun scan trouvé.</p>
+  <div class="dash-pager">
+    <button id="prev" class="btn btn-sec" type="button">Précédent</button>
+    <span id="pageInfo"></span>
+    <button id="next" class="btn btn-sec" type="button">Suivant</button>
+  </div>
+</div>
+@endsection
+
+@push('scripts')
 <script>
     function ouvrirModalQuota(id, titre, codeCourt, actuel, max) {
         const modal = document.getElementById('quotaModal');
@@ -147,23 +150,6 @@
         document.getElementById('quotaModal').style.display = 'none';
     }
 </script>
-
-<div class="card">
-  <h3>Historique</h3>
-  <button id="csv">Exporter CSV</button>
-  <button id="pdf">Exporter PDF</button>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Date</th><th>QR</th><th>IP</th><th>Pays</th><th>Ville</th><th>Statut</th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
-  <p id="empty" style="display:none">Aucun scan trouvé.</p>
-  <button id="prev">Précédent</button>
-  <span id="pageInfo"></span>
-  <button id="next">Suivant</button>
-</div>
-
 <script src="{{ asset('js/chart.umd.min.js') }}"></script>
 <script>
 const form = document.getElementById('filters');
@@ -245,5 +231,4 @@ document.getElementById('pdf').onclick = () => location.href = '/dashboard/scans
 
 loadAll();
 </script>
-</body>
-</html>
+@endpush
